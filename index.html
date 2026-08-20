@@ -76,7 +76,7 @@ fetch(API)
       const li = document.createElement("li");
       const a = document.createElement("a");
       a.href = "/f/" + f.path.split("/").map(encodeURIComponent).join("/");
-      a.textContent = "📄 " + f.path;
+      a.textContent = " " + f.path;
       const s = document.createElement("span");
       s.className = "size";
       s.textContent = fmtSize(f.lfs ? f.lfs.size : f.size);
