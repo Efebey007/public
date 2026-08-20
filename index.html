@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File Server</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📁</text></svg>">
+
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #21262d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --link: #58a6ff;
+    --accent: #1f6feb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    max-width: 760px; margin: 0 auto; padding: 48px 20px;
+    color: var(--text); background: var(--bg);
+    min-height: 100vh;
+  }
+  h1 { font-size: 1.7rem; margin: 0 0 1.4rem; display: flex; align-items: center; gap: 10px; }
+  h2 { font-size: 1.05rem; color: var(--muted); font-weight: 600;
+       text-transform: uppercase; letter-spacing: 0.04em;
+       border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  ul#files { list-style: none; padding: 0; margin: 0; }
+  ul#files li { display: flex; align-items: center; justify-content: space-between;
+                gap: 12px; padding: 12px 10px; border-bottom: 1px solid var(--border);
+                border-radius: 6px; transition: background 0.12s; }
+  ul#files li:hover { background: var(--panel); }
+  ul#files a { color: var(--link); text-decoration: none; word-break: break-all;
+               display: flex; align-items: center; gap: 8px; }
+  ul#files a:hover { text-decoration: underline; }
+  .size { color: var(--muted); font-size: 0.82rem; white-space: nowrap;
+          background: var(--panel); border: 1px solid var(--border);
+          padding: 2px 8px; border-radius: 20px; }
+  .muted { color: var(--muted); padding: 12px 10px; }
+</style>
+</head>
+<body>
+  <h1>📁 File Server</h1>
+  <h2>Files</h2>
+  <ul id="files"><li class="muted">Loading…</li></ul>
+
+<script>
+// Download links stay on THIS domain: /f/<file> → 302 redirect to Hugging Face's CDN
+// (see _redirects for Cloudflare Pages, or vercel.json for Vercel).
+const API = "https://huggingface.co/api/datasets/Efebey00711/public-storage/tree/main?recursive=true";
+const HIDDEN = new Set([".gitattributes", "README.md"]);
+
+function fmtSize(b) {
+  if (b == null) return "";
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return b.toFixed(b >= 10 || i === 0 ? 0 : 1) + " " + u[i];
+}
+
+fetch(API)
+  .then(r => r.json())
+  .then(items => {
+    const list = document.getElementById("files");
+    list.innerHTML = "";
+    const files = items
+      .filter(f => f.type === "file" && !HIDDEN.has(f.path))
+      .sort((a, b) => a.path.localeCompare(b.path));
+    if (!files.length) {
+      list.innerHTML = '<li class="muted">No files uploaded yet.</li>';
+      return;
+    }
+    for (const f of files) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = "/f/" + f.path.split("/").map(encodeURIComponent).join("/");
+      a.textContent = "📄 " + f.path;
+      const s = document.createElement("span");
+      s.className = "size";
+      s.textContent = fmtSize(f.lfs ? f.lfs.size : f.size);
+      li.append(a, s);
+      list.append(li);
+    }
+  })
+  .catch(() => {
+    document.getElementById("files").innerHTML =
+      '<li class="muted">Failed to load file list.</li>';
+  });
+</script>
+<p style="font-size: 0.75rem; color: #888; text-align: center; margin-top: 2rem;">
+  Folks, don't try to hack this — this is running on Cloudflare Pages :)
+</p>
+</body>
+</html>
